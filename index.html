@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Bloom AI - Care & Early Childhood Development OS</title>
+    <title>Bloom AI - Care, Development & POD Platform</title>
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Lucide Icons -->
@@ -65,9 +65,72 @@
         };
 
         const initialLogs = [
-            { id: 1, type: "sleep", text: "Logged Nap: 1h 45m (10:00 AM - 11:45 AM)", time: "11:45 AM", user: "Mother" },
-            { id: 2, type: "feed", text: "Logged Meal: 120ml Milk + Whole Oats", time: "08:30 AM", user: "Grandma" },
-            { id: 3, type: "diaper", text: "Logged Diaper: Wet", time: "08:00 AM", user: "Mother" }
+            { id: 1, type: "quiz", text: "Quiz Completed: Fine Motor Pincer Screening (100% Match)", time: "10 mins ago", user: "Mother" },
+            { id: 2, type: "sleep", text: "Logged Nap: 1h 45m (10:00 AM - 11:45 AM)", time: "11:45 AM", user: "Mother" },
+            { id: 3, type: "feed", text: "Logged Meal: 120ml Milk + Whole Oats", time: "08:30 AM", user: "Grandma" },
+            { id: 4, type: "diaper", text: "Logged Diaper: Wet", time: "08:00 AM", user: "Mother" }
+        ];
+
+        // --- MOCK POD PRODUCTS ---
+        const podProductsList = [
+            {
+                id: "pod-1",
+                title: "Personalized Pre-Writing & Fine Motor Workbook",
+                category: "Custom EdTech Book",
+                price: "$19.99",
+                tag: "Auto-Compiled from Aria's Tracing Profile",
+                description: "A 30-page spiral-bound activity book tailored with Aria's name, favorite shapes, and custom line-tracing levels.",
+                previewUrl: "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&w=600&q=80"
+            },
+            {
+                id: "pod-2",
+                title: "First 50 Words & Milestone Keepsake Poster",
+                category: "11x14 Nursery Wall Art",
+                price: "$24.99",
+                tag: "High Quality Matte Print",
+                description: "Framable canvas poster highlighting Aria's 18-month vocabulary milestone, footprint silhouette, and first birthday stats.",
+                previewUrl: "https://images.unsplash.com/photo-1513542789411-b6a5d4f31634?auto=format&fit=crop&w=600&q=80"
+            },
+            {
+                id: "pod-3",
+                title: "Dry-Erase Custom Line & Pincer Workmat",
+                category: "Wipeable Sensory Activity Mat",
+                price: "$14.99",
+                tag: "Reusable POD Plastic",
+                description: "Heavy-duty laminated dry-erase mat for play-dough pinching, line tracing, and mealtime fine-motor fun.",
+                previewUrl: "https://images.unsplash.com/photo-1503676260728-1c00da094a0b?auto=format&fit=crop&w=600&q=80"
+            }
+        ];
+
+        // --- MOCK QUIZ QUESTIONS ---
+        const quizQuestions = [
+            {
+                id: 1,
+                question: "How does Aria hold a crayon or marker when drawing?",
+                options: [
+                    { label: "Fist grasp (Palmar grasp)", level: "Level 1" },
+                    { label: "Fingertip pinches near top (Digital Pronate)", level: "Level 2 (Expected 18m)" },
+                    { label: "3-finger pencil grip (Static Tripod)", level: "Advanced Level 3" }
+                ]
+            },
+            {
+                id: 2,
+                question: "When picking up small snacks (like raisins or cereal), Aria uses:",
+                options: [
+                    { label: "Whole hand raking motion", level: "Level 1" },
+                    { label: "Thumb and index finger (Neat Pincer Grasp)", level: "Level 2 (Expected 18m)" },
+                    { label: "Thumb and side of index finger", level: "Level 2" }
+                ]
+            },
+            {
+                id: 3,
+                question: "Vocabulary Check: Can Aria spontaneously say 2-word phrases? (e.g., 'more milk', 'bye bye')",
+                options: [
+                    { label: "Not yet - uses single words", level: "Developing" },
+                    { label: "Yes - 2 to 5 consistent phrases", level: "On Track" },
+                    { label: "Yes - 10+ distinct combinations", level: "Advanced" }
+                ]
+            }
         ];
 
         function App() {
@@ -83,12 +146,21 @@
             const [isAnalyzing, setIsAnalyzing] = useState(false);
             const [visionResult, setVisionResult] = useState(null);
 
+            // POD State
+            const [cartCount, setCartCount] = useState(0);
+            const [orderedProduct, setOrderedProduct] = useState(null);
+
+            // Quiz State
+            const [quizStep, setQuizStep] = useState(0);
+            const [quizAnswers, setQuizAnswers] = useState({});
+            const [quizCompleted, setQuizCompleted] = useState(false);
+
             // Initialize Lucide icons
             useEffect(() => {
                 if (window.lucide) {
                     window.lucide.createIcons();
                 }
-            }, [activeTab, voiceModalOpen, visionResult, isAnalyzing]);
+            }, [activeTab, voiceModalOpen, visionResult, isAnalyzing, quizStep, quizCompleted, orderedProduct]);
 
             // Handle Voice Logging Simulation
             const handleStartVoice = () => {
@@ -137,6 +209,32 @@
                 }, 2200);
             };
 
+            // Handle Quiz Answer
+            const handleSelectQuizOption = (qId, option) => {
+                const updated = { ...quizAnswers, [qId]: option };
+                setQuizAnswers(updated);
+                if (quizStep < quizQuestions.length - 1) {
+                    setQuizStep(quizStep + 1);
+                } else {
+                    setQuizCompleted(true);
+                    // Add entry to feed
+                    const quizLog = {
+                        id: Date.now(),
+                        type: "quiz",
+                        text: "Completed 3-Min Motor & Speech Assessment (On Track)",
+                        time: "Just now",
+                        user: child.activeCaregiver
+                    };
+                    setLogs([quizLog, ...logs]);
+                }
+            };
+
+            const resetQuiz = () => {
+                setQuizStep(0);
+                setQuizAnswers({});
+                setQuizCompleted(false);
+            };
+
             return (
                 <div class="flex h-screen bg-slate-100 overflow-hidden">
                     {/* SIDEBAR NAVIGATION */}
@@ -149,7 +247,7 @@
                                 </div>
                                 <div>
                                     <h1 class="font-bold text-lg leading-none text-white">Bloom AI</h1>
-                                    <span class="text-xs text-teal-400 font-medium">Care & Dev OS</span>
+                                    <span class="text-xs text-teal-400 font-medium">Care, Dev & POD OS</span>
                                 </div>
                             </div>
 
@@ -182,14 +280,33 @@
                                 </button>
 
                                 <button 
-                                    onClick={() => setActiveTab('vision')}
-                                    class={`w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium transition ${activeTab === 'vision' ? 'bg-teal-600 text-white shadow-md' : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'}`}
+                                    onClick={() => setActiveTab('quizzes')}
+                                    class={`w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium transition ${activeTab === 'quizzes' ? 'bg-teal-600 text-white shadow-md' : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'}`}
                                 >
                                     <div class="flex items-center space-x-3">
-                                        <i data-lucide="scan-face" class="w-5 h-5"></i>
-                                        <span>Vision & Motor AI</span>
+                                        <i data-lucide="help-circle" class="w-5 h-5"></i>
+                                        <span>Toddler Quizzes</span>
                                     </div>
-                                    <span class="bg-violet-600 text-white text-[10px] px-1.5 py-0.5 rounded-full font-bold">NEW</span>
+                                    <span class="bg-amber-500 text-slate-900 text-[10px] px-1.5 py-0.5 rounded-full font-bold">18M</span>
+                                </button>
+
+                                <button 
+                                    onClick={() => setActiveTab('pod')}
+                                    class={`w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium transition ${activeTab === 'pod' ? 'bg-teal-600 text-white shadow-md' : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'}`}
+                                >
+                                    <div class="flex items-center space-x-3">
+                                        <i data-lucide="shopping-bag" class="w-5 h-5"></i>
+                                        <span>Print-on-Demand</span>
+                                    </div>
+                                    <span class="bg-violet-600 text-white text-[10px] px-1.5 py-0.5 rounded-full font-bold">POD</span>
+                                </button>
+
+                                <button 
+                                    onClick={() => setActiveTab('vision')}
+                                    class={`w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg text-sm font-medium transition ${activeTab === 'vision' ? 'bg-teal-600 text-white shadow-md' : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'}`}
+                                >
+                                    <i data-lucide="scan-face" class="w-5 h-5"></i>
+                                    <span>Vision & Motor AI</span>
                                 </button>
 
                                 <button 
@@ -237,11 +354,13 @@
                     {/* MAIN CONTENT AREA */}
                     <div class="flex-1 flex flex-col overflow-y-auto">
                         
-                        {/* TOP MOBILE / DESKTOP HEADER */}
+                        {/* TOP HEADER */}
                         <header class="bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between sticky top-0 z-10 glass-panel">
                             <div class="flex items-center space-x-3">
                                 <h2 class="text-xl font-bold text-slate-800">
                                     {activeTab === 'dashboard' && 'Child Overview & Daily Hub'}
+                                    {activeTab === 'quizzes' && '18-Month Developmental Co-Play Quizzes'}
+                                    {activeTab === 'pod' && 'Custom Print-on-Demand Milestone Store'}
                                     {activeTab === 'vision' && 'AI Motor & Pincer Grasp Evaluator'}
                                     {activeTab === 'worksheets' && 'Custom Pre-Writing Worksheet Generator'}
                                     {activeTab === 'caregivers' && 'Multi-Caregiver & Language Sync'}
@@ -249,47 +368,55 @@
                                 </h2>
                             </div>
                             
-                            {/* Action Tools */}
+                            {/* Top Tools */}
                             <div class="flex items-center space-x-3">
-                                <button 
-                                    onClick={() => setVoiceModalOpen(true)}
-                                    class="md:hidden p-2 bg-teal-600 text-white rounded-lg shadow"
-                                >
-                                    <i data-lucide="mic" class="w-5 h-5"></i>
-                                </button>
+                                {activeTab === 'pod' && (
+                                    <div class="flex items-center space-x-2 bg-violet-100 text-violet-800 px-3 py-1.5 rounded-xl text-xs font-bold">
+                                        <i data-lucide="shopping-cart" class="w-4 h-4"></i>
+                                        <span>POD Cart ({cartCount})</span>
+                                    </div>
+                                )}
                                 <div class="hidden sm:flex items-center space-x-2 bg-slate-100 p-1 rounded-lg border border-slate-200">
-                                    <span class="text-xs font-semibold px-2 py-1 text-slate-600">Mode:</span>
+                                    <span class="text-xs font-semibold px-2 py-1 text-slate-600">Child:</span>
                                     <span class="text-xs font-bold px-2 py-1 bg-white text-teal-700 rounded shadow-sm">
-                                        Toddler Development (1-5y)
+                                        Aria (18 Months)
                                     </span>
                                 </div>
                             </div>
                         </header>
 
-                        {/* BODY CONTENT ROUTER */}
+                        {/* ROUTED CONTENT */}
                         <main class="p-6 max-w-7xl w-full mx-auto space-y-6">
 
                             {/* TAB 1: DASHBOARD */}
                             {activeTab === 'dashboard' && (
                                 <div class="space-y-6">
-                                    {/* STAGE TRANSITION BANNER */}
-                                    <div class="bg-gradient-to-r from-violet-600 to-teal-600 text-white rounded-2xl p-6 shadow-xl flex flex-col md:flex-row items-center justify-between gap-4">
+                                    {/* STAGE TRANSITION & POD BANNER */}
+                                    <div class="bg-gradient-to-r from-violet-600 via-teal-600 to-emerald-600 text-white rounded-2xl p-6 shadow-xl flex flex-col md:flex-row items-center justify-between gap-4">
                                         <div class="space-y-1">
                                             <div class="inline-flex items-center space-x-1 bg-white/20 px-2.5 py-0.5 rounded-full text-xs font-semibold backdrop-blur-md">
                                                 <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
-                                                <span>Adaptive Transition Engine Active</span>
+                                                <span>Aria's 18M Milestone Unlocked</span>
                                             </div>
-                                            <h3 class="text-xl font-bold">Aria is 18 Months Old</h3>
+                                            <h3 class="text-xl font-bold">Pincer Grasp & Speech Level Achieved</h3>
                                             <p class="text-slate-100 text-sm max-w-2xl">
-                                                Infant routine logging has automatically evolved into Fine-Motor, Graphomotor, and Language milestone tracking.
+                                                Turn Aria's latest motor progress into a custom 30-page printable workbook or keepsake wall print.
                                             </p>
                                         </div>
-                                        <button 
-                                            onClick={() => setActiveTab('vision')}
-                                            class="px-4 py-2.5 bg-white text-violet-700 hover:bg-slate-100 font-bold text-sm rounded-xl shadow transition whitespace-nowrap"
-                                        >
-                                            Try Motor AI Scanner
-                                        </button>
+                                        <div class="flex space-x-2">
+                                            <button 
+                                                onClick={() => setActiveTab('quizzes')}
+                                                class="px-4 py-2.5 bg-white/20 hover:bg-white/30 text-white font-bold text-sm rounded-xl backdrop-blur transition"
+                                            >
+                                                Take 3-Min Quiz
+                                            </button>
+                                            <button 
+                                                onClick={() => setActiveTab('pod')}
+                                                class="px-4 py-2.5 bg-white text-violet-700 hover:bg-slate-100 font-bold text-sm rounded-xl shadow transition whitespace-nowrap"
+                                            >
+                                                Order POD Keepsakes
+                                            </button>
+                                        </div>
                                     </div>
 
                                     {/* CORE METRICS GRID */}
@@ -309,16 +436,16 @@
                                                 <i data-lucide="hand" class="w-4 h-4 text-teal-500"></i>
                                             </div>
                                             <p class="text-2xl font-extrabold text-slate-800">{child.metrics.pincerGraspScore}</p>
-                                            <p class="text-xs text-slate-500">Evaluated 3 days ago via Vision AI</p>
+                                            <p class="text-xs text-slate-500">Verified via Quiz & Vision AI</p>
                                         </div>
 
                                         <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-2">
                                             <div class="flex justify-between text-slate-500 text-xs font-bold uppercase tracking-wider">
-                                                <span>Vocabulary Tracker</span>
-                                                <i data-lucide="message-circle" class="w-4 h-4 text-amber-500"></i>
+                                                <span>POD Activity Workbook</span>
+                                                <i data-lucide="book-open" class="w-4 h-4 text-amber-500"></i>
                                             </div>
-                                            <p class="text-2xl font-extrabold text-slate-800">{child.metrics.speechWords} Words</p>
-                                            <p class="text-xs text-emerald-600 font-medium">+6 words added this week</p>
+                                            <p class="text-2xl font-extrabold text-slate-800">Custom Ready</p>
+                                            <p class="text-xs text-teal-600 font-medium">Auto-compiled with Aria's name</p>
                                         </div>
 
                                         <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-2">
@@ -327,7 +454,7 @@
                                                 <i data-lucide="check-circle" class="w-4 h-4 text-blue-500"></i>
                                             </div>
                                             <p class="text-2xl font-extrabold text-slate-800">Ready</p>
-                                            <p class="text-xs text-slate-500">WHO Centiles & Log metrics attached</p>
+                                            <p class="text-xs text-slate-500">WHO Centiles attached</p>
                                         </div>
                                     </div>
 
@@ -339,14 +466,14 @@
                                             <div class="flex justify-between items-center border-b border-slate-100 pb-3">
                                                 <h4 class="font-bold text-slate-800 flex items-center space-x-2">
                                                     <i data-lucide="activity" class="w-4 h-4 text-teal-600"></i>
-                                                    <span>Live Activity Feed</span>
+                                                    <span>Live Care & Development Feed</span>
                                                 </h4>
                                                 <button 
                                                     onClick={() => setVoiceModalOpen(true)}
                                                     class="text-xs text-teal-600 font-semibold hover:underline flex items-center space-x-1"
                                                 >
                                                     <i data-lucide="plus" class="w-3 h-3"></i>
-                                                    <span>Add Voice Log</span>
+                                                    <span>Voice Log</span>
                                                 </button>
                                             </div>
 
@@ -361,7 +488,7 @@
                                                                 <span class="text-slate-600 font-medium">Logged by {log.user}</span>
                                                             </div>
                                                         </div>
-                                                        <span class="px-2 py-0.5 text-[10px] bg-slate-200 font-semibold text-slate-600 rounded">
+                                                        <span class={`px-2 py-0.5 text-[10px] font-semibold rounded ${log.type === 'quiz' ? 'bg-amber-100 text-amber-800' : 'bg-slate-200 text-slate-600'}`}>
                                                             {log.type}
                                                         </span>
                                                     </div>
@@ -414,7 +541,142 @@
                                 </div>
                             )}
 
-                            {/* TAB 2: VISION & MOTOR AI EVALUATOR */}
+                            {/* TAB 2: TODDLER QUIZZES & CO-PLAY */}
+                            {activeTab === 'quizzes' && (
+                                <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-6 max-w-3xl mx-auto">
+                                    <div class="text-center space-y-2">
+                                        <div class="inline-flex items-center space-x-1 bg-amber-100 text-amber-800 px-3 py-1 rounded-full text-xs font-bold">
+                                            <i data-lucide="help-circle" class="w-3.5 h-3.5"></i>
+                                            <span>3-Minute Parent-Child Screening Quiz</span>
+                                        </div>
+                                        <h3 class="text-2xl font-bold text-slate-800">18-Month Fine Motor & Speech Evaluation</h3>
+                                        <p class="text-xs text-slate-500">
+                                            Observe Aria playing or drawing for 2 minutes, then complete these 3 questions to update her developmental profile.
+                                        </p>
+                                    </div>
+
+                                    {!quizCompleted ? (
+                                        <div class="p-6 bg-slate-50 rounded-2xl border border-slate-200 space-y-6">
+                                            <div class="flex justify-between items-center text-xs font-bold text-slate-400">
+                                                <span>Question {quizStep + 1} of {quizQuestions.length}</span>
+                                                <span>18M Baseline Check</span>
+                                            </div>
+
+                                            <div class="space-y-4">
+                                                <h4 class="font-bold text-slate-800 text-lg">
+                                                    {quizQuestions[quizStep].question}
+                                                </h4>
+
+                                                <div class="space-y-2">
+                                                    {quizQuestions[quizStep].options.map((opt, idx) => (
+                                                        <button 
+                                                            key={idx}
+                                                            onClick={() => handleSelectQuizOption(quizQuestions[quizStep].id, opt.label)}
+                                                            class="w-full text-left p-4 bg-white hover:bg-teal-50 hover:border-teal-400 rounded-xl border border-slate-200 font-medium text-sm text-slate-700 flex justify-between items-center transition"
+                                                        >
+                                                            <span>{opt.label}</span>
+                                                            <span class="text-xs px-2 py-0.5 bg-slate-100 text-slate-500 rounded font-semibold">
+                                                                {opt.level}
+                                                            </span>
+                                                        </button>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    ) : (
+                                        <div class="p-8 bg-emerald-50 rounded-2xl border border-emerald-200 text-center space-y-4 animate-in fade-in">
+                                            <div class="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto">
+                                                <i data-lucide="check-circle-2" class="w-8 h-8"></i>
+                                            </div>
+                                            <h4 class="text-xl font-bold text-slate-800">Quiz Completed & Profile Updated!</h4>
+                                            <p class="text-xs text-slate-600 max-w-md mx-auto">
+                                                Aria's pincer grasp and speech readiness are **On Track** for 18 months. Her dynamic pre-writing worksheets and custom POD workbook have been updated with her latest score.
+                                            </p>
+
+                                            <div class="pt-4 flex justify-center space-x-3">
+                                                <button 
+                                                    onClick={resetQuiz}
+                                                    class="px-4 py-2 bg-white text-slate-700 font-bold text-xs rounded-xl border border-slate-200"
+                                                >
+                                                    Retake Quiz
+                                                </button>
+                                                <button 
+                                                    onClick={() => setActiveTab('pod')}
+                                                    class="px-4 py-2 bg-teal-600 text-white font-bold text-xs rounded-xl shadow hover:bg-teal-700"
+                                                >
+                                                    View Custom POD Workbook
+                                                </button>
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+                            )}
+
+                            {/* TAB 3: PRINT ON DEMAND STORE */}
+                            {activeTab === 'pod' && (
+                                <div class="space-y-6">
+                                    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b border-slate-200 pb-4">
+                                        <div>
+                                            <h3 class="text-lg font-bold text-slate-800">Print-on-Demand (POD) Milestone & EdTech Shop</h3>
+                                            <p class="text-sm text-slate-600">Turn Aria's milestone data into personalized workbooks, dry-erase mats, and keepsake wall art.</p>
+                                        </div>
+                                        <div class="flex items-center space-x-2 text-xs text-slate-500 font-medium">
+                                            <span>Fulfillment Partner: <strong>Gelato / Printify API</strong></span>
+                                        </div>
+                                    </div>
+
+                                    {orderedProduct && (
+                                        <div class="p-4 bg-teal-50 border border-teal-200 rounded-2xl flex items-center justify-between text-xs text-teal-800 font-medium">
+                                            <div class="flex items-center space-x-2">
+                                                <i data-lucide="check-circle" class="w-4 h-4 text-teal-600"></i>
+                                                <span>Order Sent to Printify API! <strong>{orderedProduct}</strong> is printing now.</span>
+                                            </div>
+                                            <button onClick={() => setOrderedProduct(null)} class="font-bold underline">Dismiss</button>
+                                        </div>
+                                    )}
+
+                                    {/* POD PRODUCT GRID */}
+                                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                                        {podProductsList.map((product) => (
+                                            <div key={product.id} class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-md transition flex flex-col justify-between">
+                                                <div>
+                                                    <div class="h-48 bg-slate-100 relative overflow-hidden">
+                                                        <img src={product.previewUrl} alt={product.title} class="w-full h-full object-cover" />
+                                                        <span class="absolute top-3 left-3 bg-slate-900/80 text-white text-[10px] font-bold px-2 py-0.5 rounded-full backdrop-blur">
+                                                            {product.category}
+                                                        </span>
+                                                    </div>
+                                                    <div class="p-5 space-y-2">
+                                                        <div class="flex justify-between items-start">
+                                                            <h4 class="font-bold text-slate-800 text-sm leading-snug">{product.title}</h4>
+                                                            <span class="font-extrabold text-teal-700 text-sm">{product.price}</span>
+                                                        </div>
+                                                        <p class="text-xs text-slate-500 leading-relaxed">{product.description}</p>
+                                                        <span class="inline-block px-2 py-0.5 bg-violet-50 text-violet-700 font-semibold text-[10px] rounded">
+                                                            {product.tag}
+                                                        </span>
+                                                    </div>
+                                                </div>
+
+                                                <div class="p-5 pt-0">
+                                                    <button 
+                                                        onClick={() => {
+                                                            setCartCount(cartCount + 1);
+                                                            setOrderedProduct(product.title);
+                                                        }}
+                                                        class="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-xl shadow flex items-center justify-center space-x-2 transition"
+                                                    >
+                                                        <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+                                                        <span>Order Print for Aria</span>
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* TAB 4: VISION & MOTOR AI EVALUATOR */}
                             {activeTab === 'vision' && (
                                 <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-6">
                                     <div class="max-w-xl space-y-2">
@@ -511,7 +773,7 @@
                                 </div>
                             )}
 
-                            {/* TAB 3: PRE-WRITING WORKSHEET GENERATOR */}
+                            {/* TAB 5: PRE-WRITING WORKSHEET GENERATOR */}
                             {activeTab === 'worksheets' && (
                                 <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-6">
                                     <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
@@ -529,7 +791,6 @@
                                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                                         <div class="border border-slate-200 rounded-xl p-4 bg-slate-50 hover:border-teal-500 transition space-y-3">
                                             <div class="aspect-video bg-white rounded-lg border border-slate-200 p-3 flex items-center justify-center relative overflow-hidden">
-                                                {/* Simulated Tracing Lines */}
                                                 <div class="w-full space-y-3">
                                                     <div class="border-b-2 border-dashed border-slate-300 w-full"></div>
                                                     <div class="border-b-2 border-dashed border-teal-400 w-full"></div>
@@ -545,7 +806,6 @@
 
                                         <div class="border border-slate-200 rounded-xl p-4 bg-slate-50 hover:border-teal-500 transition space-y-3">
                                             <div class="aspect-video bg-white rounded-lg border border-slate-200 p-3 flex items-center justify-center relative overflow-hidden">
-                                                {/* Simulated Curved Lines */}
                                                 <div class="w-full text-slate-300 text-center font-bold text-2xl tracking-widest">
                                                     〰️ 〰️ 〰️
                                                 </div>
@@ -573,7 +833,7 @@
                                 </div>
                             )}
 
-                            {/* TAB 4: CAREGIVER & LANGUAGE SYNC */}
+                            {/* TAB 6: CAREGIVER & LANGUAGE SYNC */}
                             {activeTab === 'caregivers' && (
                                 <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-6">
                                     <div>
@@ -602,7 +862,7 @@
                                 </div>
                             )}
 
-                            {/* TAB 5: PEDIATRICIAN SUMMARY */}
+                            {/* TAB 7: PEDIATRICIAN SUMMARY */}
                             {activeTab === 'pediatrician' && (
                                 <div class="bg-white p-8 rounded-2xl border border-slate-200 shadow-sm space-y-6 max-w-3xl mx-auto">
                                     {/* PDF PREVIEW HEADER */}
@@ -668,7 +928,6 @@
                                     <p class="text-xs text-slate-500">Speak naturally in English or regional language. AI parses feeding, sleep, or diaper entries.</p>
                                 </div>
 
-                                {/* RECORDING CONTROLS */}
                                 <div class="space-y-4">
                                     {!isRecording && !voiceTranscript && (
                                         <button 
